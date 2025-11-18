@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FitTrack Pro — Personal Fitness & Wellness Dashboard</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#9aa6b2; --glass: rgba(255,255,255,0.03);
+      --success:#22c55e; --danger:#ef4444; --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#071023 0%, #051226 100%);color:#e6eef6;min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .container{display:grid;grid-template-columns:260px 1fr;gap:20px;padding:22px}
+    nav{background:var(--card);padding:16px;border-radius:12px;min-height:70vh}
+    nav button{display:block;width:100%;background:transparent;border:0;color:var(--muted);text-align:left;padding:10px 12px;border-radius:8px;margin-bottom:6px;cursor:pointer}
+    nav button.active{background:linear-gradient(90deg, rgba(6,182,212,0.08), rgba(124,58,237,0.06));color:var(--accent);}
+    .main{padding:16px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .meter{display:flex;gap:10px;align-items:center}
+    .circle{--size:86px;width:var(--size);height:var(--size);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) 0deg, rgba(255,255,255,0.04) 0deg);position:relative}
+    .circle .value{position:relative;z-index:2;font-weight:700}
+    .meter .label{color:var(--muted);font-size:13px}
+    .clock{font-size:18px;font-weight:600}
+
+    /* Activity log */
+    .filters{display:flex;gap:8px;margin:10px 0}
+    .filters button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+    .filters button.active{background:var(--glass);color:var(--accent);border-color:rgba(6,182,212,0.12)}
+    .activity-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+    .activity-item{display:flex;justify-content:space-between;padding:10px;border-radius:10px;background:var(--glass-2)}
+
+    form.inline{display:flex;gap:8px;flex-wrap:wrap}
+    input,select{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button.primary{background:linear-gradient(90deg,var(--accent),#7c3aed);border:0;padding:8px 12px;border-radius:8px;color:#042028;cursor:pointer}
+
+    /* Meal planner */
+    .meals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .meal-tile{padding:12px;border-radius:10px;background:var(--glass);min-height:120px}
+    .meal-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02)}
+
+    /* Insights bars */
+    .bars{display:flex;gap:10px;align-items:end;height:160px}
+    .bar{flex:1;border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));display:flex;align-items:flex-end;justify-content:center;padding:6px}
+    .bar-inner{width:100%;border-radius:6px;background:linear-gradient(180deg,var(--accent),#7c3aed);display:block}
+
+    footer{display:flex;gap:8px;align-items:center;padding:14px}
+
+    /* Modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center}
+    .overlay.show{display:flex}
+    .modal{background:#021425;padding:18px;border-radius:12px;width:360px;border:1px solid rgba(255,255,255,0.04)}
+
+    /* responsive */
+    @media (max-width:900px){.container{grid-template-columns:1fr;}.grid-3{grid-template-columns:repeat(2,1fr)}.meals{grid-template-columns:1fr}}
+    @media (max-width:520px){.grid-3{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">FT</div>
+      <div>
+        <div style="font-weight:700">FitTrack Pro</div>
+        <div style="font-size:12px;color:var(--muted)">Personal Fitness & Wellness Dashboard</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="clock" id="liveClock">--:--:--</div>
+      <button class="primary" id="downloadSummary">Download Summary</button>
+      <button style="background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted)" id="resetDashboard">Reset Dashboard</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav>
+      <button class="nav-btn active" data-view="overview">Daily Wellness Overview</button>
+      <button class="nav-btn" data-view="activity">Activity Log</button>
+      <button class="nav-btn" data-view="meals">Meal Planner</button>
+      <button class="nav-btn" data-view="insights">Insights & Summary</button>
+      <hr style="border:none;margin:10px 0;border-top:1px solid rgba(255,255,255,0.02)">
+      <div style="font-size:12px;color:var(--muted)">Storage: <span id="storageMode">localStorage</span></div>
+    </nav>
+
+    <main class="main">
+      <!-- Overview -->
+      <section id="overview" class="view">
+        <div class="grid-3">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:13px;color:var(--muted)">Steps</div>
+                <div style="font-size:22px;font-weight:700" id="stepsCount">0</div>
+              </div>
+              <div class="meter">
+                <div class="circle" id="stepsCircle"><div class="value" id="stepsPct">0%</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:13px;color:var(--muted)">Calories Burned</div>
+                <div style="font-size:22px;font-weight:700" id="calBurn">0 kcal</div>
+              </div>
+              <div class="meter">
+                <div class="circle" id="calCircle"><div class="value" id="calPct">0%</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:13px;color:var(--muted)">Water Intake</div>
+                <div style="font-size:22px;font-weight:700" id="waterIntake">0 L</div>
+              </div>
+              <div class="meter">
+                <div class="circle" id="waterCircle"><div class="value" id="waterPct">0%</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700">Today's Snapshot</div>
+              <div style="color:var(--muted);font-size:13px">Auto-updated from the loaded static object. Edit activities and meals to change these values.</div>
+            </div>
+            <div style="text-align:right;color:var(--muted)">
+              <div>Total Calories: <span id="totalCalories">0</span> kcal</div>
+              <div>Activities: <span id="activityCount">0</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Activity -->
+      <section id="activity" class="view" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Activity Log</div>
+            <div style="color:var(--muted);font-size:13px">Filter by time of day or add a new activity</div>
+          </div>
+
+          <div class="filters" style="margin-top:12px">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="morning">Morning</button>
+            <button class="filter-btn" data-filter="afternoon">Afternoon</button>
+            <button class="filter-btn" data-filter="evening">Evening</button>
+          </div>
+
+          <div class="activity-list" id="activityList"></div>
+
+          <hr style="border:none;margin:12px 0;border-top:1px solid rgba(255,255,255,0.02)">
+
+          <form id="addActivityForm" class="inline">
+            <input type="text" id="actName" placeholder="Activity Name (e.g., Running)" required />
+            <input type="number" id="actDuration" placeholder="Duration (mins)" required min="1" />
+            <input type="number" id="actCalories" placeholder="Calories Burned" required min="1" />
+            <select id="actTimeOfDay">
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select>
+            <button class="primary" type="submit">Add Activity</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Meals -->
+      <section id="meals" class="view" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Meal Planner</div>
+            <div style="color:var(--muted);font-size:13px">Pre-loaded meals — add/remove and see daily calories update</div>
+          </div>
+
+          <div class="meals" id="mealsGrid" style="margin-top:12px"></div>
+
+          <hr style="border:none;margin:12px 0;border-top:1px solid rgba(255,255,255,0.02)">
+
+          <form id="addMealForm" class="inline">
+            <input id="mealName" placeholder="Meal Name (e.g., Oatmeal)" required />
+            <input id="mealCalories" type="number" placeholder="Calories" required min="1" />
+            <select id="mealSlot">
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+            </select>
+            <button class="primary" type="submit">Add Meal</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Insights -->
+      <section id="insights" class="view" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div style="font-weight:700">Weekly Summary</div>
+            <div style="color:var(--muted);font-size:13px">Simple bar views generated from stored/static data</div>
+          </div>
+
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <div style="flex:1;min-width:260px">
+              <div style="font-weight:600">Weekly Activities (mins)</div>
+              <div class="bars" id="activityBars"></div>
+            </div>
+
+            <div style="flex:1;min-width:260px">
+              <div style="font-weight:600">Weekly Calories</div>
+              <div class="bars" id="calorieBars"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modal">
+      <div id="modalContent">Modal</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+        <button id="closeModal" style="background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px;border-radius:8px;color:var(--muted)">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer style="position:fixed;left:20px;bottom:16px;right:20px;display:flex;justify-content:space-between;align-items:center">
+    <div style="color:var(--muted);font-size:13px">Tip: This app uses only client-side storage and logic — works on static hosts.</div>
+    <div style="color:var(--muted);font-size:13px">Storage keys: <code>fittrack_data</code></div>
+  </footer>
+
+  <script>
+    // --- Static initial data object ---
+    const DEFAULT = {
+      settings:{storage:'localStorage'},
+      today:{steps:6800, stepsGoal:10000, caloriesBurned:420, calGoal:650, waterLiters:1.4, waterGoal:2.5},
+      activities:[
+        {id:1,name:'Morning Run',duration:30,calories:220,timeOfDay:'morning'},
+        {id:2,name:'Yoga',duration:20,calories:60,timeOfDay:'afternoon'},
+        {id:3,name:'Evening Walk',duration:25,calories:80,timeOfDay:'evening'}
+      ],
+      meals:{
+        breakfast:[{id:1,name:'Oatmeal',cal:180},{id:2,name:'Banana',cal:90}],
+        lunch:[{id:3,name:'Grilled Chicken',cal:420},{id:4,name:'Salad',cal:120}],
+        dinner:[{id:5,name:'Fish & Veg',cal:350}]
+      },
+      weekly:{activities:[30,45,20,40,25,60,35],calories:[1800,2000,1700,1900,1600,2100,1850]}
+    };
+
+    // --- Storage helper ---
+    const STORAGE_KEY = 'fittrack_data';
+    function loadData(){
+      const raw = (DEFAULT.settings.storage === 'localStorage') ? localStorage.getItem(STORAGE_KEY) : sessionStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+      // clone default
+      return JSON.parse(JSON.stringify(DEFAULT));
+    }
+    function saveData(data){
+      const mode = data.settings?.storage || 'localStorage';
+      if(mode==='localStorage') localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      document.getElementById('storageMode').textContent = mode;
+    }
+
+    // init
+    let DATA = loadData();
+    saveData(DATA);
+
+    // --- Clock ---
+    function updateClock(){
+      const el = document.getElementById('liveClock');
+      const now = new Date();
+      el.textContent = now.toLocaleTimeString();
+    }
+    setInterval(updateClock,1000); updateClock();
+
+    // --- Views nav ---
+    document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      document.querySelectorAll('.view').forEach(v=>v.style.display = v.id===view ? '' : 'none');
+      renderCurrentView();
+    }));
+
+    // --- Overview renders ---
+    function setCircle(el, pct){
+      // pct 0-100
+      const deg = Math.min(100,Math.max(0,pct)) * 3.6;
+      el.style.background = `conic-gradient(var(--accent) ${deg}deg, rgba(255,255,255,0.04) ${deg}deg)`;
+    }
+    function renderOverview(){
+      const t = DATA.today;
+      document.getElementById('stepsCount').textContent = t.steps;
+      const stepsPct = Math.round((t.steps / (t.stepsGoal||10000))*100);
+      document.getElementById('stepsPct').textContent = stepsPct + '%';
+      setCircle(document.getElementById('stepsCircle'), stepsPct);
+
+      document.getElementById('calBurn').textContent = t.caloriesBurned + ' kcal';
+      const calPct = Math.round((t.caloriesBurned / (t.calGoal||650))*100);
+      document.getElementById('calPct').textContent = calPct + '%';
+      setCircle(document.getElementById('calCircle'), calPct);
+
+      document.getElementById('waterIntake').textContent = t.waterLiters + ' L';
+      const waterPct = Math.round((t.waterLiters / (t.waterGoal||2.5))*100);
+      document.getElementById('waterPct').textContent = waterPct + '%';
+      setCircle(document.getElementById('waterCircle'), waterPct);
+
+      // snapshot
+      const totalCalories = DATA.meals.breakfast.concat(DATA.meals.lunch, DATA.meals.dinner).reduce((s,m)=>s+m.cal,0) + DATA.activities.reduce((s,a)=>s+a.calories,0);
+      document.getElementById('totalCalories').textContent = totalCalories;
+      document.getElementById('activityCount').textContent = DATA.activities.length;
+    }
+
+    // --- Activity ---
+    function renderActivity(filter='all'){
+      const container = document.getElementById('activityList'); container.innerHTML='';
+      const list = DATA.activities.filter(a=> filter==='all' ? true : a.timeOfDay===filter);
+      if(list.length===0) container.innerHTML = '<div style="color:var(--muted);padding:12px">No activities</div>';
+      list.forEach(a=>{
+        const div = document.createElement('div'); div.className='activity-item';
+        div.innerHTML = `<div><strong>${a.name}</strong><div style='font-size:12px;color:var(--muted)'>${a.duration} mins • ${a.timeOfDay}</div></div><div style='text-align:right'><div>${a.calories} kcal</div><div style='font-size:12px;color:var(--muted)'>ID ${a.id}</div></div>`;
+        container.appendChild(div);
+      });
+    }
+
+    // filter buttons
+    document.querySelectorAll('.filter-btn').forEach(b=>b.addEventListener('click', ()=>{
+      document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      renderActivity(b.dataset.filter);
+    }));
+
+    // add activity
+    document.getElementById('addActivityForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('actName').value.trim();
+      const dur = parseInt(document.getElementById('actDuration').value,10);
+      const cal = parseInt(document.getElementById('actCalories').value,10);
+      const tod = document.getElementById('actTimeOfDay').value;
+      if(!name || dur<=0 || cal<=0){ showModal('Please provide valid activity details.'); return; }
+      const id = Date.now();
+      DATA.activities.push({id,name,duration:dur,calories:cal,timeOfDay:tod});
+      // update today's calories & steps loosely
+      DATA.today.caloriesBurned += cal;
+      DATA.today.steps += Math.round(dur*50/10); // naive step increase
+      saveData(DATA);
+      renderActivity(document.querySelector('.filter-btn.active').dataset.filter);
+      renderOverview();
+      showModal('Activity Added Successfully');
+      e.target.reset();
+    });
+
+    // --- Meals ---
+    function renderMeals(){
+      const grid = document.getElementById('mealsGrid'); grid.innerHTML='';
+      ['breakfast','lunch','dinner'].forEach(slot=>{
+        const tile = document.createElement('div'); tile.className='meal-tile card';
+        let inner = `<div style='font-weight:700;text-transform:capitalize'>${slot}</div><div style='color:var(--muted);font-size:13px;margin-bottom:6px'>Click remove to delete item</div>`;
+        const items = DATA.meals[slot];
+        if(items.length===0) inner += `<div style='color:var(--muted)'>No items</div>`;
+        items.forEach(it=>{
+          inner += `<div class='meal-item'><div>${it.name}</div><div style='text-align:right'><div>${it.cal} kcal</div><button data-slot='${slot}' data-id='${it.id}' style='margin-left:8px;background:transparent;border:0;color:var(--danger);cursor:pointer'>Remove</button></div></div>`;
+        });
+        // total
+        const tot = items.reduce((s,i)=>s+i.cal,0);
+        inner += `<div style='margin-top:8px;font-size:13px;color:var(--muted)'>Total: ${tot} kcal</div>`;
+        tile.innerHTML = inner;
+        grid.appendChild(tile);
+      });
+
+      // attach remove handlers
+      grid.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',()=>{
+        const slot = b.dataset.slot; const id = parseInt(b.dataset.id,10);
+        DATA.meals[slot] = DATA.meals[slot].filter(x=>x.id!==id);
+        saveData(DATA); renderMeals(); renderOverview();
+      }));
+    }
+
+    document.getElementById('addMealForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('mealName').value.trim();
+      const cal = parseInt(document.getElementById('mealCalories').value,10);
+      const slot = document.getElementById('mealSlot').value;
+      if(!name || cal<=0){ showModal('Please enter a valid meal name and calories.'); return; }
+      const id = Date.now();
+      DATA.meals[slot].push({id,name,cal});
+      saveData(DATA); renderMeals(); renderOverview();
+      showModal('Meal added to ' + slot);
+      e.target.reset();
+    });
+
+    // --- Insights ---
+    function renderBars(){
+      const actContainer = document.getElementById('activityBars'); actContainer.innerHTML='';
+      const calContainer = document.getElementById('calorieBars'); calContainer.innerHTML='';
+      const maxAct = Math.max(...DATA.weekly.activities,10);
+      const maxCal = Math.max(...DATA.weekly.calories,1000);
+      for(let i=0;i<7;i++){
+        const aBar = document.createElement('div'); aBar.className='bar'; const aInner = document.createElement('div'); aInner.className='bar-inner'; aInner.style.height = Math.round((DATA.weekly.activities[i]/maxAct)*100) + '%'; aBar.appendChild(aInner); actContainer.appendChild(aBar);
+        const cBar = document.createElement('div'); cBar.className='bar'; const cInner = document.createElement('div'); cInner.className='bar-inner'; cInner.style.height = Math.round((DATA.weekly.calories[i]/maxCal)*100) + '%'; cBar.appendChild(cInner); calContainer.appendChild(cBar);
+      }
+    }
+
+    // --- Modal overlay ---
+    const overlay = document.getElementById('overlay'); const modalContent = document.getElementById('modalContent');
+    function showModal(text){ modalContent.textContent = text; overlay.classList.add('show'); }
+    document.getElementById('closeModal').addEventListener('click', ()=>overlay.classList.remove('show'));
+    overlay.addEventListener('click',(e)=>{ if(e.target===overlay) overlay.classList.remove('show'); });
+
+    // --- Download summary (simulated) ---
+    document.getElementById('downloadSummary').addEventListener('click', ()=>{
+      const summary = {
+        date:new Date().toISOString(), data:DATA
+      };
+      const blob = new Blob([JSON.stringify(summary,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'fittrack-summary-'+(new Date().toISOString().slice(0,10))+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // --- Reset dashboard ---
+    document.getElementById('resetDashboard').addEventListener('click', ()=>{
+      localStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(STORAGE_KEY); DATA = JSON.parse(JSON.stringify(DEFAULT)); saveData(DATA); renderCurrentView(); showModal('Dashboard reset to default values');
+    });
+
+    // Generic render for current view
+    function renderCurrentView(){
+      renderOverview(); renderActivity(document.querySelector('.filter-btn.active').dataset.filter); renderMeals(); renderBars();
+    }
+
+    // initial render
+    renderCurrentView();
+
+    // Expose a small API in console for quick tweaks
+    window.FitTrack = {get: ()=>JSON.parse(JSON.stringify(DATA)), save: ()=>saveData(DATA), reset: ()=>{localStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(STORAGE_KEY); DATA = JSON.parse(JSON.stringify(DEFAULT)); saveData(DATA); renderCurrentView();}}
+  </script>
+</body>
+</html>
